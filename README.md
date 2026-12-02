@@ -1,16 +1,33 @@
-# tutanak_studyosu
+# Tutanak Stüdyosu
 
-A new Flutter project.
+Windows öncelikli, SQLite tabanlı toplantı tutanağı ve dinamik belge
+şablonu uygulaması.
 
-## Getting Started
+## Özellikler
 
-This project is a starting point for a Flutter application.
+- Şablon oluşturma, düzenleme, kopyalama, sürümleme ve aktif/pasif yönetimi
+- A4 blok düzenleyici; başlık, paragraf, tablo, liste, karar, boşluk, ayraç ve sayfa sonu
+- Satır içi `{{ALAN_ANAHTARI}}` dinamik alanları
+- Katılımcı, gündem, görüş ve karar yönetimi
+- Toplantı verilerinden bağımsız belge snapshot'ları
+- DOCX ve PDF dışa aktarma
+- Türkçe Noto Sans PDF fontu
+- Yerel SQLite yedeği ve otomatik yedekleme
 
-A few resources to get you started if this is your first Flutter project:
+## Geliştirme
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```powershell
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d windows
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Windows release
+
+```powershell
+flutter build windows
+```
+
+Üretilen uygulama:
+`build\windows\x64\runner\Release\tutanak_studyosu.exe`

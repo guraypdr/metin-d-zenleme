@@ -86,7 +86,9 @@ class DocumentExportService {
                 ),
                 child: pw.Text(
                   block.type == TemplateBlockType.field
-                      ? '{{${block.fieldKey}}}'
+                      ? (block.fieldKey.isEmpty
+                            ? block.text
+                            : '{{${block.fieldKey}}}')
                       : block.text,
                   style: style,
                   textAlign: alignment,
@@ -271,7 +273,7 @@ class DocumentExportService {
       case TemplateBlockType.paragraph:
       case TemplateBlockType.field:
         final text = block.type == TemplateBlockType.field
-            ? '{{${block.fieldKey}}}'
+            ? (block.fieldKey.isEmpty ? block.text : '{{${block.fieldKey}}}')
             : block.text;
         final align = switch (block.style.align) {
           BlockAlignment.center => 'center',

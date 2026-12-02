@@ -177,6 +177,7 @@ class _TextContent extends StatelessWidget {
       text: block.text,
       align: align,
       textStyle: textStyle,
+      preview: preview,
     );
   }
 }
@@ -186,14 +187,23 @@ class _InlineTokenText extends StatelessWidget {
     required this.text,
     required this.align,
     required this.textStyle,
+    this.preview = false,
   });
 
   final String text;
   final TextAlign align;
   final TextStyle textStyle;
+  final bool preview;
 
   @override
   Widget build(BuildContext context) {
+    if (preview) {
+      final previewText = text.replaceAllMapped(
+        RegExp(r'\{\{([^}]+)\}\}'),
+        (match) => '[${match.group(1)!}]',
+      );
+      return Text(previewText, textAlign: align, style: textStyle);
+    }
     final matches = RegExp(
       r'\{\{([^}]+)\}\}',
     ).allMatches(text).toList(growable: false);
@@ -259,6 +269,9 @@ class _FieldContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final String key = block.fieldKey.trim();
     if (key.isEmpty) {
+      return Text(block.text, textAlign: align, style: textStyle);
+    }
+    if (key.isEmpty) {
       return Text(
         preview ? '' : 'Dinamik alan seçilmedi (Aşama 4)',
         style: textStyle.copyWith(
@@ -267,7 +280,11 @@ class _FieldContent extends StatelessWidget {
         ),
       );
     }
-    return Text('{{$key}}', textAlign: align, style: textStyle);
+    return Text(
+      preview ? '[$key]' : '{{$key}}',
+      textAlign: align,
+      style: textStyle,
+    );
   }
 }
 
@@ -333,6 +350,7 @@ class _TableContent extends StatelessWidget {
                       textStyle: r == 0 && block.tableHeader
                           ? cellStyle.copyWith(fontWeight: FontWeight.w600)
                           : cellStyle,
+                      preview: preview,
                     ),
                   ),
               ],

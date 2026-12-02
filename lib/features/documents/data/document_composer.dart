@@ -56,6 +56,10 @@ class DocumentComposer {
     TemplateBlock block,
     Map<String, String> substitutions,
   ) {
+    if (block.type == TemplateBlockType.field) {
+      final value = substitutions[block.fieldKey] ?? '';
+      return block.copyWith(fieldKey: '', text: value);
+    }
     final text = _replaceTokens(block.text, substitutions);
     final tableRows = block.tableRows
         .map(

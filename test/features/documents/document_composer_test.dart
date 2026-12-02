@@ -68,6 +68,44 @@ void main() {
     );
   });
 
+  test('ayrı dinamik alan bloğu gerçek değerle çözülür', () {
+    final template = TemplateDocument.empty(page: const TemplatePageSettings())
+        .copyWith(
+          blocks: const <TemplateBlock>[
+            TemplateBlock(
+              id: 'field',
+              type: TemplateBlockType.field,
+              fieldKey: 'TOPLANTI_YERI',
+            ),
+          ],
+        );
+    final meeting = const MeetingRecord(
+      id: 'meet_field',
+      title: 'Alanlı toplantı',
+      templateId: null,
+      templateVersion: 1,
+      meetingType: 'Genel',
+      meetingDate: '',
+      meetingTime: '',
+      location: 'Konferans Salonu',
+      chairperson: '',
+      secretary: '',
+      status: DocumentStatus.draft,
+      notes: '',
+      fieldValues: <String, String>{},
+      participants: <MeetingParticipant>[],
+      agendaItems: <AgendaItem>[],
+    );
+
+    final resolved = DocumentComposer().compose(
+      template: template,
+      meeting: meeting,
+    );
+
+    expect(resolved.blocks.single.fieldKey, isEmpty);
+    expect(resolved.blocks.single.text, 'Konferans Salonu');
+  });
+
   test('belge snapshot kaydedilir ve bağımsız okunur', () async {
     final resolved = TemplateDocument.empty(page: const TemplatePageSettings())
         .copyWith(
