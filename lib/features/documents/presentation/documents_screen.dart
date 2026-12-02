@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:provider/provider.dart';
+import 'dart:io';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -14,6 +16,7 @@ import '../../meetings/domain/meeting_record.dart';
 import '../../templates/data/template_repository.dart';
 import '../../templates/domain/template_summary.dart';
 import '../../templates/presentation/widgets/preview_dialog.dart';
+import '../../document_export/data/document_export_service.dart';
 import '../data/document_composer.dart';
 import '../data/document_repository.dart';
 import '../domain/document_record.dart';
@@ -169,6 +172,22 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                             ),
                           ),
                           IconButton(
+                            tooltip: 'Word olarak dışa aktar',
+                            onPressed: () => _export(document, docx: true),
+                            icon: const Icon(
+                              Icons.description_rounded,
+                              size: 18,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'PDF olarak dışa aktar',
+                            onPressed: () => _export(document, docx: false),
+                            icon: const Icon(
+                              Icons.picture_as_pdf_rounded,
+                              size: 18,
+                            ),
+                          ),
+                          IconButton(
                             tooltip: 'Belgeyi sil',
                             onPressed: () => _delete(document),
                             icon: const Icon(
@@ -243,6 +262,45 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       document: resolved,
       templateName: document.title,
     );
+  }
+
+  Future<void> _export(DocumentSummary document, {required bool docx}) async {
+    final documentRepository = context.read<DocumentRepository>();
+    final resolved = await documentRepository.getResolvedDocument(document.id);
+    if (resolved == null || !mounted) return;
+
+    final safeName = document.title
+        .replaceAll(RegExp(r'[<>:"/\\|?*]'), '_')
+        .trim();
+    final location = await getSaveLocation(
+      suggestedName: '$safeName.${docx ? 'docx' : 'pdf'}',
+      acceptedTypeGroups: <XTypeGroup>[
+        XTypeGroup(
+          label: docx ? 'Word Belgesi' : 'PDF Belgesi',
+          extensions: <String>[docx ? 'docx' : 'pdf'],
+        ),
+      ],
+    );
+    if (location == null || !mounted) return;
+
+    try {
+      final service = DocumentExportService();
+      final bytes = docx
+          ? await service.exportDocx(resolved)
+          : await service.exportPdf(resolved);
+      await File(location.path).writeAsBytes(bytes, flush: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${docx ? 'DOCX' : 'PDF'} dosyası dışa aktarıldı.'),
+        ),
+      );
+    } on DocumentExportException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   Future<void> _delete(DocumentSummary document) async {
