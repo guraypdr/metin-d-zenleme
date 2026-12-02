@@ -19,6 +19,8 @@ import 'features/navigation/presentation/navigation_controller.dart';
 import 'features/settings/data/settings_repository.dart';
 import 'features/settings/domain/app_settings.dart';
 import 'features/settings/presentation/settings_controller.dart';
+import 'features/meetings/data/meeting_repository.dart';
+import 'features/meetings/presentation/meetings_controller.dart';
 import 'features/templates/data/template_repository.dart';
 import 'features/templates/presentation/templates_controller.dart';
 
@@ -51,6 +53,7 @@ class TutanakApp extends StatelessWidget {
         Provider<TemplateRepository>(
           create: (_) => TemplateRepository(database),
         ),
+        Provider<MeetingRepository>(create: (_) => MeetingRepository(database)),
         ChangeNotifierProvider<DashboardController>(
           create: (BuildContext context) =>
               DashboardController(context.read<DashboardRepository>())..load(),
@@ -66,6 +69,10 @@ class TutanakApp extends StatelessWidget {
         ChangeNotifierProvider<TemplatesController>(
           create: (BuildContext context) =>
               TemplatesController(context.read<TemplateRepository>())..load(),
+        ),
+        ChangeNotifierProvider<MeetingsController>(
+          create: (BuildContext context) =>
+              MeetingsController(context.read<MeetingRepository>())..load(),
         ),
         ChangeNotifierProvider<NavigationController>(
           create: (_) => NavigationController(),

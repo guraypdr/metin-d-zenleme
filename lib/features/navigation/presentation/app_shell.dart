@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../dashboard/presentation/dashboard_controller.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 import '../../documents/presentation/documents_screen.dart';
+import '../../meetings/presentation/meetings_controller.dart';
 import '../../meetings/presentation/meetings_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../templates/presentation/template_editor_screen.dart';
@@ -42,6 +43,8 @@ class _AppShellState extends State<AppShell> {
           context.read<DashboardController>().load();
         } else if (current == AppDestination.templates) {
           context.read<TemplatesController>().load();
+        } else if (current == AppDestination.meetings) {
+          context.read<MeetingsController>().load();
         }
       });
     }
