@@ -12,6 +12,7 @@ import '../../../shared/widgets/app_stat_card.dart';
 import '../../../shared/widgets/app_surface.dart';
 import '../../../shared/models/document_status.dart';
 import '../../templates/data/template_repository.dart';
+import '../../templates/domain/template_document.dart';
 import '../../templates/domain/template_summary.dart';
 import '../domain/meeting_record.dart';
 import 'meetings_controller.dart';
@@ -224,6 +225,7 @@ class _CreateMeetingDialogState extends State<_CreateMeetingDialog> {
   final decisionText = TextEditingController();
 
   TemplateSummary? selectedTemplate;
+  Map<String, TemplateField> fieldDefinitions = <String, TemplateField>{};
   bool participantAttended = true;
   Map<String, TextEditingController> fieldControllers =
       <String, TextEditingController>{};
@@ -253,16 +255,28 @@ class _CreateMeetingDialogState extends State<_CreateMeetingDialog> {
   }
 
   Future<void> _selectTemplate(TemplateSummary? template) async {
-    setState(() => selectedTemplate = template);
+    setState(() {
+      selectedTemplate = template;
+      fieldDefinitions = <String, TemplateField>{};
+    });
+    for (final controller in fieldControllers.values) {
+      controller.dispose();
+    }
+    fieldControllers = <String, TextEditingController>{};
     if (template == null) return;
     final record = await context.read<TemplateRepository>().getById(
       template.id,
     );
-    if (record == null || !mounted) return;
+    if (record == null || !mounted || selectedTemplate?.id != template.id) {
+      return;
+    }
     for (final controller in fieldControllers.values) {
       controller.dispose();
     }
     setState(() {
+      fieldDefinitions = <String, TemplateField>{
+        for (final field in record.document.fields) field.key: field,
+      };
       fieldControllers = <String, TextEditingController>{
         for (final field in record.document.fields)
           field.key: TextEditingController(text: field.defaultValue ?? ''),
@@ -392,12 +406,9 @@ class _CreateMeetingDialogState extends State<_CreateMeetingDialog> {
                       for (final entry in fieldControllers.entries)
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: TextField(
+                          child: DynamicFieldInput(
+                            field: fieldDefinitions[entry.key]!,
                             controller: entry.value,
-                            decoration: InputDecoration(
-                              labelText: entry.key,
-                              isDense: true,
-                            ),
                           ),
                         ),
                     ],
@@ -649,6 +660,128 @@ class _TemplateSelector extends StatelessWidget {
           onChanged: onChanged,
         );
       },
+    );
+  }
+}
+
+class DynamicFieldInput extends StatefulWidget {
+  const DynamicFieldInput({
+    super.key,
+    required this.field,
+    required this.controller,
+  });
+
+  final TemplateField field;
+  final TextEditingController controller;
+
+  @override
+  State<DynamicFieldInput> createState() => _DynamicFieldInputState();
+}
+
+class _DynamicFieldInputState extends State<DynamicFieldInput> {
+  Set<String> get _selectedValues => widget.controller.text
+      .split(',')
+      .map((String value) => value.trim())
+      .where((String value) => value.isNotEmpty)
+      .toSet();
+
+  @override
+  Widget build(BuildContext context) {
+    final TemplateField field = widget.field;
+    final String label = '${field.label}${field.required ? ' *' : ''}';
+    final String? helper = field.description.trim().isEmpty
+        ? null
+        : field.description.trim();
+
+    if (field.type == TemplateFieldType.select && field.options.isNotEmpty) {
+      final String? selected = field.options.contains(widget.controller.text)
+          ? widget.controller.text
+          : null;
+      return DropdownButtonFormField<String>(
+        key: ValueKey<String>('select-${field.key}'),
+        initialValue: selected,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper,
+          isDense: true,
+        ),
+        hint: const Text('Seçim yapın'),
+        items: <DropdownMenuItem<String>>[
+          for (final String option in field.options)
+            DropdownMenuItem<String>(value: option, child: Text(option)),
+        ],
+        onChanged: (String? value) {
+          widget.controller.text = value ?? '';
+        },
+      );
+    }
+
+    if (field.type == TemplateFieldType.multiSelect &&
+        field.options.isNotEmpty) {
+      final Set<String> selected = _selectedValues;
+      return InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper ?? 'Birden fazla öğe seçebilirsiniz.',
+          border: const OutlineInputBorder(),
+          contentPadding: const EdgeInsets.all(AppSpacing.md),
+        ),
+        child: Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: <Widget>[
+            for (final String option in field.options)
+              FilterChip(
+                label: Text(option),
+                selected: selected.contains(option),
+                onSelected: (bool value) {
+                  final Set<String> next = Set<String>.of(selected);
+                  if (value) {
+                    next.add(option);
+                  } else {
+                    next.remove(option);
+                  }
+                  final List<String> ordered = field.options
+                      .where(next.contains)
+                      .toList(growable: false);
+                  widget.controller.text = ordered.join(', ');
+                  setState(() {});
+                },
+              ),
+          ],
+        ),
+      );
+    }
+
+    if (field.type == TemplateFieldType.boolean) {
+      final bool selected =
+          widget.controller.text.toLowerCase() == 'true' ||
+          widget.controller.text == '1';
+      return SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label),
+        subtitle: helper == null ? null : Text(helper),
+        value: selected,
+        onChanged: (bool value) {
+          widget.controller.text = value ? 'true' : 'false';
+          setState(() {});
+        },
+      );
+    }
+
+    return TextField(
+      controller: widget.controller,
+      minLines: field.type == TemplateFieldType.longText ? 3 : 1,
+      maxLines: field.type == TemplateFieldType.longText ? 5 : 1,
+      keyboardType: field.type == TemplateFieldType.number
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : TextInputType.text,
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helper,
+        isDense: true,
+      ),
     );
   }
 }

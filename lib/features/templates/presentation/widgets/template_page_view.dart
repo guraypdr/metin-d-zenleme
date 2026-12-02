@@ -43,12 +43,14 @@ class TemplateBlockRenderer extends StatelessWidget {
     required this.page,
     required this.scale,
     this.preview = false,
+    this.fieldLabels = const <String, String>{},
   });
 
   final TemplateBlock block;
   final TemplatePageSettings page;
   final double scale;
   final bool preview;
+  final Map<String, String> fieldLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +83,7 @@ class TemplateBlockRenderer extends StatelessWidget {
         ),
         align: align,
         preview: preview,
+        fieldLabels: fieldLabels,
         placeholder: 'Başlık metni',
       ),
       TemplateBlockType.paragraph => _TextContent(
@@ -88,6 +91,7 @@ class TemplateBlockRenderer extends StatelessWidget {
         textStyle: textStyle,
         align: align,
         preview: preview,
+        fieldLabels: fieldLabels,
         placeholder: 'Paragraf metni',
       ),
       TemplateBlockType.field => _FieldContent(
@@ -95,6 +99,7 @@ class TemplateBlockRenderer extends StatelessWidget {
         textStyle: textStyle,
         align: align,
         preview: preview,
+        fieldLabels: fieldLabels,
       ),
       TemplateBlockType.table => _TableContent(
         block: block,
@@ -102,6 +107,7 @@ class TemplateBlockRenderer extends StatelessWidget {
         textStyle: textStyle,
         align: align,
         preview: preview,
+        fieldLabels: fieldLabels,
       ),
       TemplateBlockType.list => _ListContent(
         block: block,
@@ -150,6 +156,7 @@ class _TextContent extends StatelessWidget {
     required this.textStyle,
     required this.align,
     required this.preview,
+    required this.fieldLabels,
     required this.placeholder,
   });
 
@@ -158,6 +165,7 @@ class _TextContent extends StatelessWidget {
   final TextAlign align;
   final bool preview;
   final String placeholder;
+  final Map<String, String> fieldLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -178,6 +186,7 @@ class _TextContent extends StatelessWidget {
       align: align,
       textStyle: textStyle,
       preview: preview,
+      fieldLabels: fieldLabels,
     );
   }
 }
@@ -188,19 +197,21 @@ class _InlineTokenText extends StatelessWidget {
     required this.align,
     required this.textStyle,
     this.preview = false,
+    this.fieldLabels = const <String, String>{},
   });
 
   final String text;
   final TextAlign align;
   final TextStyle textStyle;
   final bool preview;
+  final Map<String, String> fieldLabels;
 
   @override
   Widget build(BuildContext context) {
     if (preview) {
       final previewText = text.replaceAllMapped(
         RegExp(r'\{\{([^}]+)\}\}'),
-        (match) => '[${match.group(1)!}]',
+        (match) => '[${fieldLabels[match.group(1)!] ?? match.group(1)!}]',
       );
       return Text(previewText, textAlign: align, style: textStyle);
     }
@@ -220,6 +231,7 @@ class _InlineTokenText extends StatelessWidget {
         );
       }
       final key = match.group(1)!.trim();
+      final label = fieldLabels[key] ?? key;
       spans.add(
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
@@ -234,7 +246,7 @@ class _InlineTokenText extends StatelessWidget {
               ),
             ),
             child: Text(
-              key,
+              label,
               style: textStyle.copyWith(
                 color: AppColors.primaryDark,
                 fontWeight: FontWeight.w700,
@@ -258,12 +270,14 @@ class _FieldContent extends StatelessWidget {
     required this.textStyle,
     required this.align,
     required this.preview,
+    required this.fieldLabels,
   });
 
   final TemplateBlock block;
   final TextStyle textStyle;
   final TextAlign align;
   final bool preview;
+  final Map<String, String> fieldLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -271,17 +285,8 @@ class _FieldContent extends StatelessWidget {
     if (key.isEmpty) {
       return Text(block.text, textAlign: align, style: textStyle);
     }
-    if (key.isEmpty) {
-      return Text(
-        preview ? '' : 'Dinamik alan seçilmedi (Aşama 4)',
-        style: textStyle.copyWith(
-          color: AppColors.textMuted,
-          fontStyle: FontStyle.italic,
-        ),
-      );
-    }
     return Text(
-      preview ? '[$key]' : '{{$key}}',
+      preview ? '[${fieldLabels[key] ?? key}]' : '{{$key}}',
       textAlign: align,
       style: textStyle,
     );
@@ -295,6 +300,7 @@ class _TableContent extends StatelessWidget {
     required this.textStyle,
     required this.align,
     required this.preview,
+    required this.fieldLabels,
   });
 
   final TemplateBlock block;
@@ -302,6 +308,7 @@ class _TableContent extends StatelessWidget {
   final TextStyle textStyle;
   final TextAlign align;
   final bool preview;
+  final Map<String, String> fieldLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -351,6 +358,7 @@ class _TableContent extends StatelessWidget {
                           ? cellStyle.copyWith(fontWeight: FontWeight.w600)
                           : cellStyle,
                       preview: preview,
+                      fieldLabels: fieldLabels,
                     ),
                   ),
               ],
@@ -545,12 +553,14 @@ class TemplatePageView extends StatelessWidget {
     required this.blocks,
     required this.scale,
     this.showFooter = true,
+    this.fieldLabels = const <String, String>{},
   });
 
   final TemplatePageSettings page;
   final List<TemplateBlock> blocks;
   final double scale;
   final bool showFooter;
+  final Map<String, String> fieldLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -591,6 +601,7 @@ class TemplatePageView extends StatelessWidget {
                 page: page,
                 scale: scale,
                 preview: true,
+                fieldLabels: fieldLabels,
               ),
           if (showFooter && page.showPageNumbers) ...<Widget>[
             SizedBox(height: metrics.px(6)),

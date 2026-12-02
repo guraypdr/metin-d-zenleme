@@ -50,10 +50,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(36, 30, 36, 56),
                     child: Center(
-                      child: _PageSheet(
-                        controller: controller,
-                        scale: scale,
-                      ),
+                      child: _PageSheet(controller: controller, scale: scale),
                     ),
                   ),
                 ),
@@ -86,7 +83,10 @@ class _PageSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TemplatePageSettings page = controller.page;
-    final TemplatePageMetrics metrics = TemplatePageMetrics(page: page, scale: scale);
+    final TemplatePageMetrics metrics = TemplatePageMetrics(
+      page: page,
+      scale: scale,
+    );
     final double pageWidth = page.widthPx * scale;
     final double pageHeight = page.heightPx * scale;
 
@@ -251,6 +251,10 @@ class _EditableBlock extends StatelessWidget {
                       block: block,
                       page: controller.page,
                       scale: scale,
+                      fieldLabels: <String, String>{
+                        for (final field in controller.fields)
+                          field.key: field.label,
+                      },
                     ),
                   ),
                 ),

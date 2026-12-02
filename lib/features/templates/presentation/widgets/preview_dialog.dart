@@ -114,6 +114,10 @@ Future<void> showTemplatePreviewDialog(
                                   page: document.page,
                                   blocks: document.blocks,
                                   scale: scale,
+                                  fieldLabels: <String, String>{
+                                    for (final field in document.fields)
+                                      field.key: field.label,
+                                  },
                                 ),
                               ),
                             ),
