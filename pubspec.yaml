@@ -1,0 +1,36 @@
+name: tutanak_studyosu
+description: "Toplantı tutanağı ve dinamik belge şablonu oluşturma uygulaması."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management
+  provider: ^6.1.5+1
+
+  # Yerel veritabanı (Windows/macOS/Linux)
+  sqflite_common_ffi: ^2.4.0+3
+  path: ^1.9.1
+  path_provider: ^2.1.6
+
+  # Yardımcılar
+  uuid: ^4.6.0
+  intl: 0.20.2
+  window_manager: ^0.5.2
+  file_selector: ^1.1.0
+  sqflite_common: ^2.5.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

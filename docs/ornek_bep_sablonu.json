@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 1,
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginsMm": {
+      "top": 20,
+      "right": 20,
+      "bottom": 20,
+      "left": 20
+    },
+    "defaultTextStyle": {
+      "fontFamily": "Segoe UI",
+      "fontSizePt": 11,
+      "lineHeight": 1.4,
+      "color": "#1F2937"
+    },
+    "footer": {
+      "showPageNumbers": true,
+      "text": "Tutanak Stüdyosu · Sayfa {page} / {pages}"
+    }
+  },
+  "fields": [
+    {
+      "key": "TOPLANTI_NO",
+      "label": "Toplantı No",
+      "type": "shortText",
+      "required": false,
+      "defaultValue": "",
+      "description": "Tutanak defterindeki toplantı numarası",
+      "options": [],
+      "config": {}
+    },
+    {
+      "key": "TOPLANTI_TARIHI",
+      "label": "Toplantı Tarihi",
+      "type": "date",
+      "required": true,
+      "defaultValue": null,
+      "description": "Toplantının yapıldığı tarih",
+      "options": [],
+      "config": {
+        "format": "dd.MM.yyyy"
+      }
+    },
+    {
+      "key": "TOPLANTI_SAATI",
+      "label": "Toplantı Saati",
+      "type": "time",
+      "required": true,
+      "defaultValue": null,
+      "description": "Toplantının başlangıç saati",
+      "options": [],
+      "config": {
+        "format": "HH:mm"
+      }
+    },
+    {
+      "key": "TOPLANTI_YERI",
+      "label": "Toplantı Yeri",
+      "type": "shortText",
+      "required": true,
+      "defaultValue": "Okul Toplantı Salonu",
+      "description": "Toplantının yapıldığı yer",
+      "options": [],
+      "config": {}
+    },
+    {
+      "key": "BASKAN_ADI",
+      "label": "Toplantı Başkanı",
+      "type": "person",
+      "required": true,
+      "defaultValue": null,
+      "description": "Toplantıyı yöneten kişi",
+      "options": [],
+      "config": {
+        "allowFreeText": true
+      }
+    },
+    {
+      "key": "SEKRETER_ADI",
+      "label": "Toplantı Sekreteri",
+      "type": "person",
+      "required": true,
+      "defaultValue": null,
+      "description": "Tutanağı yazan kişi",
+      "options": [],
+      "config": {
+        "allowFreeText": true
+      }
+    },
+    {
+      "key": "OY_GIZLI",
+      "label": "Kararlar gizli oyla mı alındı?",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false,
+      "description": "İşaretlenirse tutanağa gizli oy cümlesi eklenir",
+      "options": [],
+      "config": {}
+    },
+    {
+      "key": "EK_NOTLAR",
+      "label": "Ek Notlar",
+      "type": "longText",
+      "required": false,
+      "defaultValue": "",
+      "description": "Tutanağın sonuna eklenecek serbest notlar",
+      "options": [],
+      "config": {
+        "rows": 4
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "id": "blk_baslik",
+      "type": "heading",
+      "text": "BEP GELİŞTİRME BİRİMİ TOPLANTI TUTANAĞI",
+      "style": {
+        "fontSizePt": 14,
+        "bold": true,
+        "align": "center",
+        "color": "#1F2937",
+        "spaceAfterMm": 4
+      }
+    },
+    {
+      "id": "blk_toplanti_no",
+      "type": "field",
+      "fieldKey": "TOPLANTI_NO",
+      "style": {
+        "align": "right",
+        "fontSizePt": 10,
+        "color": "#667085"
+      }
+    },
+    {
+      "id": "blk_giris",
+      "type": "paragraph",
+      "text": "BEP Geliştirme Birimi toplantısı {{TOPLANTI_TARIHI}} tarihinde saat {{TOPLANTI_SAATI}}'nde {{TOPLANTI_YERI}} adresinde, {{BASKAN_ADI}} başkanlığında gerçekleştirilmiştir. Toplantıya ait tutanak aşağıda sunulmuştur.",
+      "style": {
+        "align": "justify",
+        "fontSizePt": 11,
+        "lineHeight": 1.5,
+        "spaceAfterMm": 3
+      }
+    },
+    {
+      "id": "blk_usul_baslik",
+      "type": "heading",
+      "text": "Toplantı Usulü",
+      "style": {
+        "fontSizePt": 11.5,
+        "bold": true,
+        "align": "left",
+        "color": "#1F2937",
+        "spaceBeforeMm": 3,
+        "spaceAfterMm": 2
+      }
+    },
+    {
+      "id": "blk_usul_liste",
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Yoklama ve açılış",
+        "Gündem maddelerinin okunması",
+        "Katılımcı görüşlerinin alınması",
+        "Kararların oylanması ve yazılması",
+        "Kapanış"
+      ],
+      "style": {
+        "fontSizePt": 11,
+        "lineHeight": 1.4
+      }
+    },
+    {
+      "id": "blk_gundem_baslik",
+      "type": "heading",
+      "text": "Gündem Maddeleri ve Görüşler",
+      "style": {
+        "fontSizePt": 11.5,
+        "bold": true,
+        "align": "left",
+        "color": "#1F2937",
+        "spaceBeforeMm": 4,
+        "spaceAfterMm": 2
+      }
+    },
+    {
+      "id": "blk_gundem_tekrar",
+      "type": "repeatable",
+      "source": "agendaItems",
+      "emptyText": "Gündem maddesi girilmemiştir.",
+      "itemTemplate": [
+        {
+          "id": "blk_gundem_item_baslik",
+          "type": "heading",
+          "text": "{{item.number}}. {{item.title}}",
+          "style": {
+            "fontSizePt": 11,
+            "bold": true,
+            "align": "left",
+            "color": "#374151",
+            "spaceBeforeMm": 3,
+            "spaceAfterMm": 1
+          }
+        },
+        {
+          "id": "blk_gundem_item_aciklama",
+          "type": "paragraph",
+          "text": "{{item.description}}",
+          "style": {
+            "align": "justify",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.4,
+            "spaceAfterMm": 1
+          }
+        },
+        {
+          "id": "blk_gundem_item_gorusler",
+          "type": "repeatable",
+          "source": "item.opinions",
+          "emptyText": "",
+          "itemTemplate": [
+            {
+              "id": "blk_gundem_item_gorus",
+              "type": "paragraph",
+              "text": "{{item.speakerName}}: “{{item.text}}”",
+              "style": {
+                "align": "justify",
+                "fontSizePt": 10.5,
+                "lineHeight": 1.4,
+                "italic": true,
+                "spaceAfterMm": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "blk_gundem_item_kararlar",
+          "type": "repeatable",
+          "source": "item.decisions",
+          "emptyText": "",
+          "itemTemplate": [
+            {
+              "id": "blk_gundem_item_karar",
+              "type": "paragraph",
+              "text": "Karar {{item.number}}: {{item.text}}",
+              "style": {
+                "align": "justify",
+                "fontSizePt": 10.5,
+                "lineHeight": 1.4,
+                "bold": false,
+                "spaceAfterMm": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blk_katilim_baslik",
+      "type": "heading",
+      "text": "Katılımcılar",
+      "style": {
+        "fontSizePt": 11.5,
+        "bold": true,
+        "align": "left",
+        "color": "#1F2937",
+        "spaceBeforeMm": 4,
+        "spaceAfterMm": 2
+      }
+    },
+    {
+      "id": "blk_katilim_tekrar",
+      "type": "repeatable",
+      "source": "participants",
+      "emptyText": "Katılımcı bilgisi girilmemiştir.",
+      "itemTemplate": [
+        {
+          "id": "blk_katilim_satir",
+          "type": "paragraph",
+          "text": "• {{item.name}} — {{item.title}} — {{item.attendanceLabel}}",
+          "style": {
+            "align": "left",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.35,
+            "spaceAfterMm": 0.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "blk_devamsizlik",
+      "type": "conditional",
+      "condition": {
+        "left": "participants.absentCount",
+        "operator": "greaterThan",
+        "right": 0
+      },
+      "then": [
+        {
+          "id": "blk_devamsizlik_var",
+          "type": "paragraph",
+          "text": "Toplantıya {{participants.absentNames}} katılmamıştır. Katılmayan üyelerin mazeretleri tutanağa eklenmiştir.",
+          "style": {
+            "align": "justify",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.4,
+            "spaceBeforeMm": 2,
+            "spaceAfterMm": 2
+          }
+        }
+      ],
+      "else": [
+        {
+          "id": "blk_devamsizlik_yok",
+          "type": "paragraph",
+          "text": "Toplantıya katılmayan üye bulunmamaktadır.",
+          "style": {
+            "align": "justify",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.4,
+            "spaceBeforeMm": 2,
+            "spaceAfterMm": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "blk_kararlar_baslik",
+      "type": "heading",
+      "text": "Alınan Kararlar",
+      "style": {
+        "fontSizePt": 11.5,
+        "bold": true,
+        "align": "left",
+        "color": "#1F2937",
+        "spaceBeforeMm": 4,
+        "spaceAfterMm": 2
+      }
+    },
+    {
+      "id": "blk_kararlar_tekrar",
+      "type": "repeatable",
+      "source": "decisions",
+      "emptyText": "Karar girilmemiştir.",
+      "itemTemplate": [
+        {
+          "id": "blk_karar_satir",
+          "type": "paragraph",
+          "text": "Karar {{item.number}}: {{item.text}}",
+          "style": {
+            "align": "justify",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.4,
+            "spaceAfterMm": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "blk_gizli_oy",
+      "type": "conditional",
+      "condition": {
+        "left": "fields.OY_GIZLI",
+        "operator": "isTrue",
+        "right": null
+      },
+      "then": [
+        {
+          "id": "blk_gizli_oy_metin",
+          "type": "paragraph",
+          "text": "Kararlar gizli oy usulüyle alınmıştır.",
+          "style": {
+            "align": "justify",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.4,
+            "spaceBeforeMm": 2,
+            "spaceAfterMm": 2
+          }
+        }
+      ],
+      "else": []
+    },
+    {
+      "id": "blk_ek_notlar",
+      "type": "conditional",
+      "condition": {
+        "left": "fields.EK_NOTLAR",
+        "operator": "isNotEmpty",
+        "right": null
+      },
+      "then": [
+        {
+          "id": "blk_ek_notlar_baslik",
+          "type": "heading",
+          "text": "Ek Notlar",
+          "style": {
+            "fontSizePt": 11.5,
+            "bold": true,
+            "align": "left",
+            "color": "#1F2937",
+            "spaceBeforeMm": 4,
+            "spaceAfterMm": 2
+          }
+        },
+        {
+          "id": "blk_ek_notlar_metin",
+          "type": "paragraph",
+          "text": "{{EK_NOTLAR}}",
+          "style": {
+            "align": "justify",
+            "fontSizePt": 10.5,
+            "lineHeight": 1.4
+          }
+        }
+      ],
+      "else": []
+    },
+    {
+      "id": "blk_sayfa_sonu",
+      "type": "pageBreak"
+    },
+    {
+      "id": "blk_imza_baslik",
+      "type": "heading",
+      "text": "İMZA",
+      "style": {
+        "fontSizePt": 11.5,
+        "bold": true,
+        "align": "center",
+        "color": "#1F2937",
+        "spaceAfterMm": 6
+      }
+    },
+    {
+      "id": "blk_imza_tablo",
+      "type": "table",
+      "headerRow": false,
+      "border": false,
+      "columnWidths": [
+        1,
+        1
+      ],
+      "rows": [
+        [
+          {
+            "text": "Toplantı Başkanı\n\n\n{{BASKAN_ADI}}"
+          },
+          {
+            "text": "Toplantı Sekreteri\n\n\n{{SEKRETER_ADI}}"
+          }
+        ]
+      ],
+      "style": {
+        "align": "center",
+        "fontSizePt": 10.5,
+        "lineHeight": 1.5
+      }
+    },
+    {
+      "id": "blk_bosluk",
+      "type": "spacer",
+      "heightMm": 6
+    },
+    {
+      "id": "blk_ayrac",
+      "type": "divider",
+      "thickness": 0.4,
+      "color": "#D1D5DB"
+    }
+  ]
+}
