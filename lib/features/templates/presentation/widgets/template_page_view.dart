@@ -52,7 +52,10 @@ class TemplateBlockRenderer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TemplatePageMetrics metrics = TemplatePageMetrics(page: page, scale: scale);
+    final TemplatePageMetrics metrics = TemplatePageMetrics(
+      page: page,
+      scale: scale,
+    );
     final BlockStyle style = block.style;
     final double fontSize = style.fontSizePt ?? page.fontSizePt;
     final TextStyle textStyle = TextStyle(
@@ -231,8 +234,7 @@ class _TableContent extends StatelessWidget {
     }
     final int columnCount = rows.fold<int>(
       1,
-      (int value, List<String> row) =>
-          row.length > value ? row.length : value,
+      (int value, List<String> row) => row.length > value ? row.length : value,
     );
     const Color borderColor = AppColors.borderStrong;
     final TextStyle cellStyle = textStyle.copyWith(
@@ -368,7 +370,7 @@ class _DecisionsContent extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                if (prefix.isNotEmpty) ...<Widget>[
+                if (block.autoNumbering && prefix.isNotEmpty) ...<Widget>[
                   Text('$prefix ${i + 1}: ', style: textStyle),
                 ],
                 Expanded(
@@ -468,7 +470,10 @@ class TemplatePageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TemplatePageMetrics metrics = TemplatePageMetrics(page: page, scale: scale);
+    final TemplatePageMetrics metrics = TemplatePageMetrics(
+      page: page,
+      scale: scale,
+    );
     final double width = page.widthPx * scale;
     final double minHeight = page.heightPx * scale;
 
