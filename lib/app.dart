@@ -21,6 +21,7 @@ import 'features/settings/domain/app_settings.dart';
 import 'features/settings/presentation/settings_controller.dart';
 import 'features/meetings/data/meeting_repository.dart';
 import 'features/meetings/presentation/meetings_controller.dart';
+import 'features/documents/data/document_repository.dart';
 import 'features/templates/data/template_repository.dart';
 import 'features/templates/presentation/templates_controller.dart';
 
@@ -54,6 +55,9 @@ class TutanakApp extends StatelessWidget {
           create: (_) => TemplateRepository(database),
         ),
         Provider<MeetingRepository>(create: (_) => MeetingRepository(database)),
+        Provider<DocumentRepository>(
+          create: (_) => DocumentRepository(database),
+        ),
         ChangeNotifierProvider<DashboardController>(
           create: (BuildContext context) =>
               DashboardController(context.read<DashboardRepository>())..load(),
