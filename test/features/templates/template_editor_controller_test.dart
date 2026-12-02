@@ -132,4 +132,62 @@ void main() {
     editor.redo();
     expect(editor.selectedBlock!.text, 'Birinci metin');
   });
+
+  test(
+    'dinamik alan ekleme, anahtar değiştirme ve referans temizleme',
+    () async {
+      final TemplateEditorController editor = TemplateEditorController(
+        repository: repository,
+        templateId: null,
+        defaultPage: const TemplatePageSettings(),
+      );
+      await editor.load();
+
+      editor.addField();
+      expect(editor.fields, hasLength(1));
+      final TemplateField original = editor.fields.single;
+
+      editor.updateField(
+        original.copyWith(
+          label: 'Toplantı Tarihi',
+          type: TemplateFieldType.date,
+          required: true,
+        ),
+      );
+
+      editor.addBlock(TemplateBlockType.paragraph);
+      final String blockId = editor.selectedBlockId!;
+      editor.updateBlockText(blockId, 'Tarih: {{${original.key}}}');
+      expect(editor.setFieldKey(original.key, 'toplantı tarihi'), isNull);
+
+      final TemplateField renamed = editor.fields.single;
+      expect(renamed.key, 'TOPLANTI_TARIHI');
+      expect(editor.selectedBlock!.text, 'Tarih: {{TOPLANTI_TARIHI}}');
+
+      final String? duplicateError = editor.setFieldKey(
+        renamed.key,
+        renamed.key,
+      );
+      expect(duplicateError, isNull);
+
+      editor.deleteField(renamed.key);
+      expect(editor.fields, isEmpty);
+      expect(editor.selectedBlock!.text, 'Tarih: ');
+    },
+  );
+
+  test(
+    'dinamik alan, tekrarlı bölüm ve koşullu içerik blokları eklenebilir',
+    () {
+      final TemplateEditorController editor = TemplateEditorController(
+        repository: repository,
+        templateId: null,
+        defaultPage: const TemplatePageSettings(),
+      );
+
+      expect(editor.isTypeEnabled(TemplateBlockType.field), isTrue);
+      expect(editor.isTypeEnabled(TemplateBlockType.repeatable), isTrue);
+      expect(editor.isTypeEnabled(TemplateBlockType.conditional), isTrue);
+    },
+  );
 }

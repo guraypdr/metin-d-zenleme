@@ -82,21 +82,21 @@ abstract final class BlockCatalog {
       label: 'Dinamik alan',
       description: 'Tarih, kişi, seçim...',
       icon: Icons.data_object_rounded,
-      available: false,
+      available: true,
     ),
     BlockCatalogEntry(
       type: TemplateBlockType.repeatable,
       label: 'Tekrarlı bölüm',
       description: 'Katılımcı, gündem, karar',
       icon: Icons.repeat_rounded,
-      available: false,
+      available: true,
     ),
     BlockCatalogEntry(
       type: TemplateBlockType.conditional,
       label: 'Koşullu içerik',
       description: 'Koşula göre göster/gizle',
       icon: Icons.call_split_rounded,
-      available: false,
+      available: true,
     ),
   ];
 

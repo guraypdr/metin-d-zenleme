@@ -9,10 +9,7 @@ import '../template_editor_controller.dart';
 /// Sağdaki özellik paneli. Seçili bloğun içerik ve görünüm ayarlarını
 /// düzenler; seçim yoksa sayfa özetini gösterir.
 class EditorPropertiesPanel extends StatelessWidget {
-  const EditorPropertiesPanel({
-    super.key,
-    required this.onOpenPageSettings,
-  });
+  const EditorPropertiesPanel({super.key, required this.onOpenPageSettings});
 
   final VoidCallback onOpenPageSettings;
 
@@ -229,7 +226,10 @@ class _NoSelectionPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        _InfoRow(label: 'Boyut', value: '${page.size} · ${page.landscape ? 'Yatay' : 'Dikey'}'),
+        _InfoRow(
+          label: 'Boyut',
+          value: '${page.size} · ${page.landscape ? 'Yatay' : 'Dikey'}',
+        ),
         _InfoRow(
           label: 'Kenar boşlukları',
           value:
@@ -268,11 +268,13 @@ class _NoSelectionPanel extends StatelessWidget {
     );
   }
 
-  String _formatMm(double value) =>
-      value == value.roundToDouble() ? value.round().toString() : value.toStringAsFixed(1);
+  String _formatMm(double value) => value == value.roundToDouble()
+      ? value.round().toString()
+      : value.toStringAsFixed(1);
 
-  String _formatPt(double value) =>
-      value == value.roundToDouble() ? value.round().toString() : value.toStringAsFixed(1);
+  String _formatPt(double value) => value == value.roundToDouble()
+      ? value.round().toString()
+      : value.toStringAsFixed(1);
 }
 
 class _InfoRow extends StatelessWidget {
@@ -292,10 +294,7 @@ class _InfoRow extends StatelessWidget {
             width: 92,
             child: Text(
               label,
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.textMuted,
-              ),
+              style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
             ),
           ),
           Expanded(
@@ -369,32 +368,42 @@ class _BlockContentEditor extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            TextFormField(
-              key: ValueKey<String>(
-                '${block.id}-field-${controller.revision}',
-              ),
-              initialValue: block.fieldKey,
+            DropdownButtonFormField<String>(
+              initialValue:
+                  controller.fields.any(
+                    (TemplateField field) => field.key == block.fieldKey,
+                  )
+                  ? block.fieldKey
+                  : null,
+              isExpanded: true,
               decoration: const InputDecoration(
-                labelText: 'Alan anahtarı',
-                hintText: 'ORNEK_ALAN',
+                labelText: 'Dinamik alan',
+                isDense: true,
               ),
-              onChanged: (String value) {
-                controller.updateBlock(
-                  block.copyWith(fieldKey: value),
-                  coalesceKey: 'field:${block.id}',
-                );
+              items: <DropdownMenuItem<String>>[
+                for (final TemplateField field in controller.fields)
+                  DropdownMenuItem<String>(
+                    value: field.key,
+                    child: Text('${field.label} · ${field.key}'),
+                  ),
+              ],
+              onChanged: (String? value) {
+                if (value != null) {
+                  controller.updateBlock(
+                    block.copyWith(fieldKey: value),
+                    structural: true,
+                  );
+                }
               },
             ),
-            const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'Dinamik alan tanımlama ve metin içi kullanım Aşama 4’te '
-              'etkinleşecek.',
-              style: TextStyle(
-                fontSize: 10.5,
-                height: 1.45,
-                color: AppColors.textMuted,
+            if (controller.fields.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  'Önce sol panelden bir dinamik alan tanımlayın.',
+                  style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                ),
               ),
-            ),
           ],
         );
       case TemplateBlockType.table:
@@ -502,7 +511,132 @@ class _BlockContentEditor extends StatelessWidget {
           ),
         );
       case TemplateBlockType.repeatable:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DropdownButtonFormField<String>(
+              initialValue: block.repeatSource,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Tekrarlanacak veri',
+                isDense: true,
+              ),
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem(
+                  value: 'participants',
+                  child: Text('Katılımcılar'),
+                ),
+                DropdownMenuItem(
+                  value: 'agendaItems',
+                  child: Text('Gündem maddeleri'),
+                ),
+                DropdownMenuItem(value: 'decisions', child: Text('Kararlar')),
+                DropdownMenuItem(
+                  value: 'item.opinions',
+                  child: Text('Görüşler'),
+                ),
+              ],
+              onChanged: (String? value) {
+                if (value != null) {
+                  controller.updateBlock(
+                    block.copyWith(repeatSource: value),
+                    structural: true,
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              key: ValueKey<String>('${block.id}-empty-${controller.revision}'),
+              initialValue: block.emptyText,
+              decoration: const InputDecoration(
+                labelText: 'Boş veri metni',
+                isDense: true,
+              ),
+              onChanged: (String value) {
+                controller.updateBlock(
+                  block.copyWith(emptyText: value),
+                  coalesceKey: 'repeat-empty:${block.id}',
+                );
+              },
+            ),
+          ],
+        );
       case TemplateBlockType.conditional:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            TextFormField(
+              key: ValueKey<String>(
+                '${block.id}-condition-left-${controller.revision}',
+              ),
+              initialValue: block.condition.left,
+              decoration: const InputDecoration(
+                labelText: 'Karşılaştırılacak veri',
+                hintText: 'fields.ALAN_ANAHTARI',
+                isDense: true,
+              ),
+              onChanged: (String value) {
+                controller.updateBlock(
+                  block.copyWith(
+                    condition: block.condition.copyWith(left: value),
+                  ),
+                  coalesceKey: 'condition-left:${block.id}',
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            DropdownButtonFormField<String>(
+              initialValue: block.condition.operator,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Koşul',
+                isDense: true,
+              ),
+              items: const <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: 'isNotEmpty', child: Text('Boş değil')),
+                DropdownMenuItem(value: 'isEmpty', child: Text('Boş')),
+                DropdownMenuItem(value: 'isTrue', child: Text('Evet/doğru')),
+                DropdownMenuItem(value: 'isFalse', child: Text('Hayır/yanlış')),
+                DropdownMenuItem(value: 'equals', child: Text('Şuna eşit')),
+                DropdownMenuItem(value: 'greaterThan', child: Text('Büyük')),
+              ],
+              onChanged: (String? value) {
+                if (value != null) {
+                  controller.updateBlock(
+                    block.copyWith(
+                      condition: block.condition.copyWith(operator: value),
+                    ),
+                    structural: true,
+                  );
+                }
+              },
+            ),
+            if (block.condition.operator == 'equals' ||
+                block.condition.operator == 'greaterThan')
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: TextFormField(
+                  key: ValueKey<String>(
+                    '${block.id}-condition-right-${controller.revision}',
+                  ),
+                  initialValue: block.condition.right ?? '',
+                  decoration: const InputDecoration(
+                    labelText: 'Karşılaştırma değeri',
+                    isDense: true,
+                  ),
+                  onChanged: (String value) {
+                    controller.updateBlock(
+                      block.copyWith(
+                        condition: block.condition.copyWith(right: value),
+                      ),
+                      coalesceKey: 'condition-right:${block.id}',
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
       case TemplateBlockType.unknown:
         return const Text(
           'Bu blok türünün ayrıntılı düzenleyicisi Aşama 4’te etkinleşecek.',
@@ -516,7 +650,7 @@ class _BlockContentEditor extends StatelessWidget {
   }
 }
 
-class _TextEditor extends StatelessWidget {
+class _TextEditor extends StatefulWidget {
   const _TextEditor({
     required this.controller,
     required this.block,
@@ -532,19 +666,88 @@ class _TextEditor extends StatelessWidget {
   final int maxLines;
 
   @override
+  State<_TextEditor> createState() => _TextEditorState();
+}
+
+class _TextEditorState extends State<_TextEditor> {
+  late final TextEditingController _textController;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.block.text);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TextEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.block.text != widget.block.text &&
+        _textController.text != widget.block.text) {
+      _textController.text = widget.block.text;
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _insertField(String key) {
+    final TextSelection selection = _textController.selection;
+    final int start = selection.isValid
+        ? selection.start
+        : _textController.text.length;
+    final int end = selection.isValid ? selection.end : start;
+    final String token = '{{$key}}';
+    final String updated = _textController.text.replaceRange(start, end, token);
+    _textController.value = TextEditingValue(
+      text: updated,
+      selection: TextSelection.collapsed(offset: start + token.length),
+    );
+    widget.controller.updateBlockText(widget.block.id, updated);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      key: ValueKey<String>('${block.id}-text-${controller.revision}'),
-      initialValue: block.text,
-      minLines: minLines,
-      maxLines: maxLines,
-      style: const TextStyle(fontSize: 12.5, height: 1.45),
-      decoration: InputDecoration(
-        labelText: label,
-        alignLabelWithHint: true,
-        hintText: 'Metin yazın',
-      ),
-      onChanged: (String value) => controller.updateBlockText(block.id, value),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        TextFormField(
+          key: ValueKey<String>(
+            '${widget.block.id}-text-${widget.controller.revision}',
+          ),
+          controller: _textController,
+          minLines: widget.minLines,
+          maxLines: widget.maxLines,
+          style: const TextStyle(fontSize: 12.5, height: 1.45),
+          decoration: InputDecoration(
+            labelText: widget.label,
+            alignLabelWithHint: true,
+            hintText: 'Metin yazın',
+          ),
+          onChanged: (String value) =>
+              widget.controller.updateBlockText(widget.block.id, value),
+        ),
+        if (widget.controller.fields.isNotEmpty) ...<Widget>[
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: <Widget>[
+              for (final TemplateField field in widget.controller.fields)
+                ActionChip(
+                  label: Text(
+                    '+ ${field.label}',
+                    style: const TextStyle(fontSize: 10.5),
+                  ),
+                  onPressed: () => _insertField(field.key),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
@@ -750,7 +953,10 @@ class _SpacingEditor extends StatelessWidget {
                 children: <Widget>[
                   const Text(
                     'Önce (mm)',
-                    style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   _CompactDropdown<double>(
@@ -778,7 +984,10 @@ class _SpacingEditor extends StatelessWidget {
                 children: <Widget>[
                   const Text(
                     'Sonra (mm)',
-                    style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   _CompactDropdown<double>(
@@ -842,8 +1051,7 @@ class _TableEditor extends StatelessWidget {
     final List<List<String>> rows = block.tableRows;
     final int columnCount = rows.fold<int>(
       0,
-      (int value, List<String> row) =>
-          row.length > value ? row.length : value,
+      (int value, List<String> row) => row.length > value ? row.length : value,
     );
 
     return Column(
@@ -964,10 +1172,9 @@ class _TableEditor extends StatelessWidget {
   }
 
   void _addRow(List<List<String>> rows, int columnCount) {
-    final List<List<String>> updated = rows
-        .map((List<String> item) => List<String>.of(item))
-        .toList()
-      ..add(List<String>.filled(columnCount == 0 ? 2 : columnCount, ''));
+    final List<List<String>> updated =
+        rows.map((List<String> item) => List<String>.of(item)).toList()
+          ..add(List<String>.filled(columnCount == 0 ? 2 : columnCount, ''));
     controller.updateBlock(
       block.copyWith(tableRows: updated),
       structural: true,
@@ -986,10 +1193,9 @@ class _TableEditor extends StatelessWidget {
   }
 
   void _removeRow(List<List<String>> rows) {
-    final List<List<String>> updated = rows
-        .map((List<String> item) => List<String>.of(item))
-        .toList()
-      ..removeLast();
+    final List<List<String>> updated =
+        rows.map((List<String> item) => List<String>.of(item)).toList()
+          ..removeLast();
     controller.updateBlock(
       block.copyWith(tableRows: updated),
       structural: true,
@@ -997,13 +1203,11 @@ class _TableEditor extends StatelessWidget {
   }
 
   void _removeColumn(List<List<String>> rows) {
-    final List<List<String>> updated = rows
-        .map((List<String> item) {
-          final List<String> row = List<String>.of(item);
-          if (row.isNotEmpty) row.removeLast();
-          return row;
-        })
-        .toList();
+    final List<List<String>> updated = rows.map((List<String> item) {
+      final List<String> row = List<String>.of(item);
+      if (row.isNotEmpty) row.removeLast();
+      return row;
+    }).toList();
     controller.updateBlock(
       block.copyWith(tableRows: updated),
       structural: true,
@@ -1115,10 +1319,7 @@ class _ItemsEditor extends StatelessWidget {
 
   void _removeItem(List<String> items, int index) {
     final List<String> updated = List<String>.of(items)..removeAt(index);
-    controller.updateBlock(
-      block.copyWith(items: updated),
-      structural: true,
-    );
+    controller.updateBlock(block.copyWith(items: updated), structural: true);
   }
 }
 
@@ -1168,10 +1369,7 @@ class _CompactDropdown<T> extends StatelessWidget {
           ),
           items: <DropdownMenuItem<T>>[
             for (final T item in items)
-              DropdownMenuItem<T>(
-                value: item,
-                child: Text(labelFor(item)),
-              ),
+              DropdownMenuItem<T>(value: item, child: Text(labelFor(item))),
           ],
           onChanged: onChanged,
         ),
@@ -1378,10 +1576,7 @@ class _MiniButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 30),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        textStyle: const TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-        ),
+        textStyle: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
         visualDensity: VisualDensity.compact,
       ),
     );

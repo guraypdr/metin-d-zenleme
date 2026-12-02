@@ -109,9 +109,7 @@ class TemplateEditorController extends ChangeNotifier {
     try {
       final TemplateRecord? record = await _repository.getById(_templateId!);
       if (record == null) {
-        throw const TemplateException(
-          'Şablon bulunamadı; silinmiş olabilir.',
-        );
+        throw const TemplateException('Şablon bulunamadı; silinmiş olabilir.');
       }
       _applyRecord(record);
     } on TemplateException catch (error) {
@@ -152,10 +150,7 @@ class TemplateEditorController extends ChangeNotifier {
   // --- Blok işlemleri ------------------------------------------------------
 
   bool isTypeEnabled(TemplateBlockType type) {
-    return type != TemplateBlockType.unknown &&
-        type != TemplateBlockType.field &&
-        type != TemplateBlockType.repeatable &&
-        type != TemplateBlockType.conditional;
+    return type != TemplateBlockType.unknown;
   }
 
   void addBlock(TemplateBlockType type, {int? index}) {
@@ -169,9 +164,8 @@ class TemplateEditorController extends ChangeNotifier {
       0,
       _document.blocks.length,
     );
-    final List<TemplateBlock> updated = List<TemplateBlock>.of(
-      _document.blocks,
-    )..insert(target, block);
+    final List<TemplateBlock> updated = List<TemplateBlock>.of(_document.blocks)
+      ..insert(target, block);
     _document = _document.copyWith(blocks: updated);
     _selectedBlockId = block.id;
     _revision++;
@@ -186,9 +180,8 @@ class TemplateEditorController extends ChangeNotifier {
     if (index < 0) return;
     _recordChange();
     final TemplateBlock copy = _document.blocks[index].deepCopy(freshIds: true);
-    final List<TemplateBlock> updated = List<TemplateBlock>.of(
-      _document.blocks,
-    )..insert(index + 1, copy);
+    final List<TemplateBlock> updated = List<TemplateBlock>.of(_document.blocks)
+      ..insert(index + 1, copy);
     _document = _document.copyWith(blocks: updated);
     _selectedBlockId = copy.id;
     _revision++;
@@ -202,9 +195,8 @@ class TemplateEditorController extends ChangeNotifier {
     );
     if (index < 0) return;
     _recordChange();
-    final List<TemplateBlock> updated = List<TemplateBlock>.of(
-      _document.blocks,
-    )..removeAt(index);
+    final List<TemplateBlock> updated = List<TemplateBlock>.of(_document.blocks)
+      ..removeAt(index);
     _document = _document.copyWith(blocks: updated);
     if (_selectedBlockId == id) {
       _selectedBlockId = updated.isEmpty
@@ -263,9 +255,8 @@ class TemplateEditorController extends ChangeNotifier {
       return;
     }
     _recordChange(coalesceKey: coalesceKey);
-    final List<TemplateBlock> updated = List<TemplateBlock>.of(
-      _document.blocks,
-    )..[index] = block;
+    final List<TemplateBlock> updated = List<TemplateBlock>.of(_document.blocks)
+      ..[index] = block;
     _document = _document.copyWith(blocks: updated);
     if (structural) _revision++;
     notifyListeners();
@@ -275,6 +266,175 @@ class TemplateEditorController extends ChangeNotifier {
     final TemplateBlock? block = _findBlock(id);
     if (block == null) return;
     updateBlock(block.copyWith(text: text), coalesceKey: 'text:$id');
+  }
+
+  void insertFieldToken(String blockId, String key) {
+    final TemplateBlock? block = _findBlock(blockId);
+    if (block == null || key.trim().isEmpty) return;
+    updateBlock(
+      block.copyWith(text: '${block.text}{{${key.trim()}}}'),
+      coalesceKey: 'text:$blockId',
+    );
+  }
+
+  // --- Dinamik alanlar -----------------------------------------------------
+
+  String _availableFieldKey() {
+    int index = 1;
+    while (fields.any((TemplateField field) => field.key == 'ALAN_$index')) {
+      index++;
+    }
+    return 'ALAN_$index';
+  }
+
+  void addField() {
+    _recordChange();
+    final String key = _availableFieldKey();
+    final List<TemplateField> updated = List<TemplateField>.of(fields)
+      ..add(
+        TemplateField(
+          key: key,
+          label: 'Yeni alan',
+          type: TemplateFieldType.shortText,
+        ),
+      );
+    _document = _document.copyWith(fields: updated);
+    _revision++;
+    notifyListeners();
+  }
+
+  void updateField(TemplateField field) {
+    final int index = fields.indexWhere(
+      (TemplateField item) => item.key == field.key,
+    );
+    if (index >= 0) {
+      final List<TemplateField> updated = List<TemplateField>.of(fields)
+        ..[index] = field;
+      _recordChange(coalesceKey: 'field:${field.key}');
+      _document = _document.copyWith(fields: updated);
+      notifyListeners();
+      return;
+    }
+
+    final int byOrder = fields.indexWhere(
+      (TemplateField item) => item.label == field.label,
+    );
+    if (byOrder >= 0) {
+      final List<TemplateField> updated = List<TemplateField>.of(fields)
+        ..[byOrder] = field;
+      _recordChange(coalesceKey: 'field:${field.key}');
+      _document = _document.copyWith(fields: updated);
+      notifyListeners();
+    }
+  }
+
+  String? setFieldKey(String oldKey, String newKey) {
+    const Map<String, String> replacements = <String, String>{
+      'İ': 'I',
+      'ı': 'I',
+      'Ş': 'S',
+      'ş': 'S',
+      'Ğ': 'G',
+      'ğ': 'G',
+      'Ü': 'U',
+      'ü': 'U',
+      'Ö': 'O',
+      'ö': 'O',
+      'Ç': 'C',
+      'ç': 'C',
+    };
+    final StringBuffer folded = StringBuffer();
+    for (final int rune in newKey.trim().toUpperCase().runes) {
+      final String character = String.fromCharCode(rune);
+      folded.write(replacements[character] ?? character);
+    }
+    final String normalized = folded
+        .toString()
+        .replaceAll(RegExp(r'[^A-Z0-9_]'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    if (normalized.isEmpty) return 'Alan anahtarı boş olamaz.';
+    if (fields.any(
+      (TemplateField field) => field.key == normalized && field.key != oldKey,
+    )) {
+      return 'Bu alan anahtarı kullanılıyor.';
+    }
+
+    final int index = fields.indexWhere(
+      (TemplateField field) => field.key == oldKey,
+    );
+    if (index < 0) return 'Alan bulunamadı.';
+    final TemplateField field = fields[index].copyWith(key: normalized);
+    final List<TemplateField> updated = List<TemplateField>.of(fields)
+      ..[index] = field;
+    _recordChange();
+    _document = _document.copyWith(fields: updated);
+
+    final List<TemplateBlock> blocks = _replaceFieldKeyInBlocks(
+      _document.blocks,
+      oldKey,
+      normalized,
+    );
+    _document = _document.copyWith(fields: updated, blocks: blocks);
+    notifyListeners();
+    return null;
+  }
+
+  void deleteField(String key) {
+    final List<TemplateField> updated = List<TemplateField>.of(fields)
+      ..removeWhere((TemplateField field) => field.key == key);
+    _recordChange();
+    _document = _document.copyWith(
+      fields: updated,
+      blocks: _removeFieldReferences(_document.blocks, key),
+    );
+    notifyListeners();
+  }
+
+  List<TemplateBlock> _replaceFieldKeyInBlocks(
+    List<TemplateBlock> blocks,
+    String oldKey,
+    String newKey,
+  ) {
+    return blocks
+        .map(
+          (TemplateBlock block) => block.deepCopy().copyWith(
+            text: block.text.replaceAll('{{$oldKey}}', '{{$newKey}}'),
+            fieldKey: block.fieldKey == oldKey ? newKey : block.fieldKey,
+            itemTemplate: _replaceFieldKeyInBlocks(
+              block.itemTemplate,
+              oldKey,
+              newKey,
+            ),
+            thenBlocks: _replaceFieldKeyInBlocks(
+              block.thenBlocks,
+              oldKey,
+              newKey,
+            ),
+            elseBlocks: _replaceFieldKeyInBlocks(
+              block.elseBlocks,
+              oldKey,
+              newKey,
+            ),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<TemplateBlock> _removeFieldReferences(
+    List<TemplateBlock> blocks,
+    String key,
+  ) {
+    return blocks
+        .where((TemplateBlock block) => block.fieldKey != key)
+        .map(
+          (TemplateBlock block) => block.deepCopy().copyWith(
+            text: block.text.replaceAll('{{$key}}', ''),
+            itemTemplate: _removeFieldReferences(block.itemTemplate, key),
+            thenBlocks: _removeFieldReferences(block.thenBlocks, key),
+            elseBlocks: _removeFieldReferences(block.elseBlocks, key),
+          ),
+        )
+        .toList(growable: false);
   }
 
   void updateBlockStyle(String id, BlockStyle style) {

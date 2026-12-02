@@ -219,8 +219,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
               child: const Text('Vazgeç'),
             ),
             TextButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(_LeaveAction.discard),
+              onPressed: () => Navigator.of(context).pop(_LeaveAction.discard),
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
               child: const Text('Kaydetmeden çık'),
             ),
@@ -243,9 +242,7 @@ class _TemplateEditorScreenState extends State<TemplateEditorScreen> {
         if (!saved && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                controller.saveError ?? 'Şablon kaydedilemedi.',
-              ),
+              content: Text(controller.saveError ?? 'Şablon kaydedilemedi.'),
             ),
           );
         }
@@ -413,8 +410,9 @@ class _EditorTopBar extends StatelessWidget {
           ),
           _TopBarIcon(
             icon: Icons.tune_rounded,
-            tooltip:
-                showRightPanel ? 'Özellik panelini gizle' : 'Özellik panelini göster',
+            tooltip: showRightPanel
+                ? 'Özellik panelini gizle'
+                : 'Özellik panelini göster',
             selected: showRightPanel,
             onPressed: onToggleRight,
           ),
@@ -599,10 +597,7 @@ class _EditorLeftPanel extends StatelessWidget {
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: const Text(
-                'Aktif şablon',
-                style: TextStyle(fontSize: 12),
-              ),
+              title: const Text('Aktif şablon', style: TextStyle(fontSize: 12)),
               subtitle: const Text(
                 'Yeni toplantılarda listelenir',
                 style: TextStyle(fontSize: 10, color: AppColors.textMuted),
@@ -644,6 +639,11 @@ class _EditorLeftPanel extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
               child: Divider(),
             ),
+            _FieldManager(controller: controller),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Divider(),
+            ),
             _PageSummaryCard(controller: controller),
           ],
         ),
@@ -655,14 +655,305 @@ class _EditorLeftPanel extends StatelessWidget {
     if (!entry.available) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            '“${entry.label}” bloğu Aşama 4’te etkinleşecek.',
-          ),
+          content: Text('“${entry.label}” bloğu Aşama 4’te etkinleşecek.'),
         ),
       );
       return;
     }
     controller.addBlock(entry.type);
+  }
+}
+
+class _FieldManager extends StatelessWidget {
+  const _FieldManager({required this.controller});
+
+  final TemplateEditorController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            const Expanded(
+              child: Text(
+                'DİNAMİK ALANLAR',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Alan ekle',
+              onPressed: controller.addField,
+              icon: const Icon(Icons.add_rounded, size: 16),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(28, 28),
+                maximumSize: const Size(28, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
+        ),
+        if (controller.fields.isEmpty)
+          const Text(
+            'Henüz dinamik alan tanımlanmamış.',
+            style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
+          )
+        else
+          for (final TemplateField field in controller.fields)
+            _FieldTile(field: field, controller: controller),
+      ],
+    );
+  }
+}
+
+class _FieldTile extends StatefulWidget {
+  const _FieldTile({required this.field, required this.controller});
+
+  final TemplateField field;
+  final TemplateEditorController controller;
+
+  @override
+  State<_FieldTile> createState() => _FieldTileState();
+}
+
+class _FieldTileState extends State<_FieldTile> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final TemplateField field = widget.field;
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              child: Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.data_object_rounded,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          field.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          field.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  TextFormField(
+                    key: ValueKey<String>('field-label-${field.key}'),
+                    initialValue: field.label,
+                    decoration: const InputDecoration(
+                      labelText: 'Görünen ad',
+                      isDense: true,
+                    ),
+                    onChanged: (String value) {
+                      widget.controller.updateField(
+                        field.copyWith(label: value),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    key: ValueKey<String>('field-key-${field.key}'),
+                    initialValue: field.key,
+                    decoration: const InputDecoration(
+                      labelText: 'Teknik anahtar',
+                      isDense: true,
+                    ),
+                    onFieldSubmitted: (String value) {
+                      final String? error = widget.controller.setFieldKey(
+                        field.key,
+                        value,
+                      );
+                      if (error != null && context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(error)));
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<TemplateFieldType>(
+                    initialValue: field.type,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Alan türü',
+                      isDense: true,
+                    ),
+                    items: <DropdownMenuItem<TemplateFieldType>>[
+                      for (final TemplateFieldType type
+                          in TemplateFieldType.values)
+                        DropdownMenuItem<TemplateFieldType>(
+                          value: type,
+                          child: Text(_fieldTypeLabel(type)),
+                        ),
+                    ],
+                    onChanged: (TemplateFieldType? value) {
+                      if (value != null) {
+                        widget.controller.updateField(
+                          field.copyWith(type: value),
+                        );
+                      }
+                    },
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text(
+                      'Zorunlu',
+                      style: TextStyle(fontSize: 10.5),
+                    ),
+                    value: field.required,
+                    onChanged: (bool value) {
+                      widget.controller.updateField(
+                        field.copyWith(required: value),
+                      );
+                    },
+                  ),
+                  TextFormField(
+                    key: ValueKey<String>('field-default-${field.key}'),
+                    initialValue: field.defaultValue ?? '',
+                    decoration: const InputDecoration(
+                      labelText: 'Varsayılan değer',
+                      isDense: true,
+                    ),
+                    onChanged: (String value) {
+                      widget.controller.updateField(
+                        field.copyWith(
+                          defaultValue: value,
+                          clearDefault: value.trim().isEmpty,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  TextFormField(
+                    key: ValueKey<String>('field-description-${field.key}'),
+                    initialValue: field.description,
+                    minLines: 2,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Yardımcı açıklama',
+                      isDense: true,
+                    ),
+                    onChanged: (String value) {
+                      widget.controller.updateField(
+                        field.copyWith(description: value),
+                      );
+                    },
+                  ),
+                  if (field.type == TemplateFieldType.select ||
+                      field.type == TemplateFieldType.multiSelect)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: TextFormField(
+                        key: ValueKey<String>('field-options-${field.key}'),
+                        initialValue: field.options.join(', '),
+                        decoration: const InputDecoration(
+                          labelText: 'Seçenekler (virgülle ayırın)',
+                          isDense: true,
+                        ),
+                        onChanged: (String value) {
+                          widget.controller.updateField(
+                            field.copyWith(
+                              options: value
+                                  .split(',')
+                                  .map((String item) => item.trim())
+                                  .where((String item) => item.isNotEmpty)
+                                  .toList(growable: false),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => widget.controller.deleteField(field.key),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 14,
+                      color: AppColors.danger,
+                    ),
+                    label: const Text(
+                      'Alanı sil',
+                      style: TextStyle(fontSize: 10.5, color: AppColors.danger),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _fieldTypeLabel(TemplateFieldType type) {
+    return switch (type) {
+      TemplateFieldType.shortText => 'Kısa metin',
+      TemplateFieldType.longText => 'Uzun metin',
+      TemplateFieldType.date => 'Tarih',
+      TemplateFieldType.time => 'Saat',
+      TemplateFieldType.number => 'Sayı',
+      TemplateFieldType.select => 'Tekli seçim',
+      TemplateFieldType.multiSelect => 'Çoklu seçim',
+      TemplateFieldType.boolean => 'Evet / Hayır',
+      TemplateFieldType.person => 'Kişi',
+      TemplateFieldType.student => 'Öğrenci',
+      TemplateFieldType.autoText => 'Otomatik metin',
+    };
   }
 }
 
