@@ -163,16 +163,82 @@ class _TextContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isEmpty = block.text.trim().isEmpty;
     if (isEmpty && preview) return const SizedBox.shrink();
-    return Text(
-      isEmpty ? placeholder : block.text,
-      textAlign: align,
-      style: isEmpty
-          ? textStyle.copyWith(
-              color: AppColors.textMuted,
-              fontStyle: FontStyle.italic,
-            )
-          : textStyle,
+    if (isEmpty) {
+      return Text(
+        placeholder,
+        textAlign: align,
+        style: textStyle.copyWith(
+          color: AppColors.textMuted,
+          fontStyle: FontStyle.italic,
+        ),
+      );
+    }
+    return _InlineTokenText(
+      text: block.text,
+      align: align,
+      textStyle: textStyle,
     );
+  }
+}
+
+class _InlineTokenText extends StatelessWidget {
+  const _InlineTokenText({
+    required this.text,
+    required this.align,
+    required this.textStyle,
+  });
+
+  final String text;
+  final TextAlign align;
+  final TextStyle textStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = RegExp(
+      r'\{\{([^}]+)\}\}',
+    ).allMatches(text).toList(growable: false);
+    if (matches.isEmpty) {
+      return Text(text, textAlign: align, style: textStyle);
+    }
+
+    final spans = <InlineSpan>[];
+    int cursor = 0;
+    for (final match in matches) {
+      if (match.start > cursor) {
+        spans.add(
+          TextSpan(text: text.substring(cursor, match.start), style: textStyle),
+        );
+      }
+      final key = match.group(1)!.trim();
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Text(
+              key,
+              style: textStyle.copyWith(
+                color: AppColors.primaryDark,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      );
+      cursor = match.end;
+    }
+    if (cursor < text.length) {
+      spans.add(TextSpan(text: text.substring(cursor), style: textStyle));
+    }
+    return Text.rich(TextSpan(children: spans), textAlign: align);
   }
 }
 
@@ -261,10 +327,10 @@ class _TableContent extends StatelessWidget {
                       horizontal: metrics.px(1.6),
                       vertical: metrics.px(1.2),
                     ),
-                    child: Text(
-                      c < rows[r].length ? rows[r][c] : '',
-                      textAlign: align,
-                      style: r == 0 && block.tableHeader
+                    child: _InlineTokenText(
+                      text: c < rows[r].length ? rows[r][c] : '',
+                      align: align,
+                      textStyle: r == 0 && block.tableHeader
                           ? cellStyle.copyWith(fontWeight: FontWeight.w600)
                           : cellStyle,
                     ),

@@ -1127,7 +1127,7 @@ class _TableEditor extends StatelessWidget {
                       ),
                       child: TextFormField(
                         key: ValueKey<String>(
-                          '${block.id}-cell-$r-$c-${controller.revision}',
+                          '${block.id}-cell-$r-$c-${(c < rows[r].length ? rows[r][c] : '').hashCode}-${controller.revision}',
                         ),
                         initialValue: c < rows[r].length ? rows[r][c] : '',
                         style: const TextStyle(fontSize: 11.5),
@@ -1141,6 +1141,39 @@ class _TableEditor extends StatelessWidget {
                               ? 'Başlık'
                               : 'Hücre',
                           hintStyle: const TextStyle(fontSize: 10.5),
+                          suffixIcon: controller.fields.isEmpty
+                              ? null
+                              : PopupMenuButton<String>(
+                                  tooltip: 'Hücreye dinamik alan ekle',
+                                  padding: EdgeInsets.zero,
+                                  icon: const Icon(
+                                    Icons.data_object_rounded,
+                                    size: 14,
+                                    color: AppColors.primary,
+                                  ),
+                                  itemBuilder: (BuildContext context) {
+                                    return <PopupMenuEntry<String>>[
+                                      for (final TemplateField field
+                                          in controller.fields)
+                                        PopupMenuItem<String>(
+                                          value: field.key,
+                                          child: Text(
+                                            field.label,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ),
+                                    ];
+                                  },
+                                  onSelected: (String key) => _insertCellField(
+                                    rows,
+                                    r,
+                                    c,
+                                    key,
+                                    c < rows[r].length ? rows[r][c] : '',
+                                  ),
+                                ),
                         ),
                         onChanged: (String value) =>
                             _setCell(rows, r, c, value),
@@ -1169,6 +1202,19 @@ class _TableEditor extends StatelessWidget {
       block.copyWith(tableRows: updated),
       coalesceKey: 'cell:${block.id}:$row:$column',
     );
+  }
+
+  void _insertCellField(
+    List<List<String>> rows,
+    int row,
+    int column,
+    String key,
+    String currentValue,
+  ) {
+    final String separator = currentValue.isEmpty || currentValue.endsWith(' ')
+        ? ''
+        : ' ';
+    _setCell(rows, row, column, '$currentValue$separator{{$key}}');
   }
 
   void _addRow(List<List<String>> rows, int columnCount) {

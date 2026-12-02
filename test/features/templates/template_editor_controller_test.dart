@@ -190,4 +190,32 @@ void main() {
       expect(editor.isTypeEnabled(TemplateBlockType.conditional), isTrue);
     },
   );
+
+  test('dinamik alan tokenı tablo hücresine kaydedilir', () async {
+    final TemplateEditorController editor = TemplateEditorController(
+      repository: repository,
+      templateId: null,
+      defaultPage: const TemplatePageSettings(),
+    );
+    await editor.load();
+
+    editor.addField();
+    final TemplateField field = editor.fields.single;
+    editor.addBlock(TemplateBlockType.table);
+    final TemplateBlock table = editor.selectedBlock!;
+    final rows = table.tableRows
+        .map((List<String> row) => List<String>.of(row))
+        .toList(growable: false);
+    rows.first.first = 'Toplantı: {{${field.key}}}';
+
+    editor.updateBlock(table.copyWith(tableRows: rows), structural: true);
+    editor.setName('İnline Tablo Şablonu');
+
+    expect(await editor.save(), isTrue);
+    final stored = await repository.getById(editor.templateId!);
+    expect(
+      stored!.document.blocks.single.tableRows.first.first,
+      'Toplantı: {{${field.key}}}',
+    );
+  });
 }
